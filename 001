@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compressor System Design Calculator - ระบบออกแบบคอมเพรสเซอร์</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Kanit', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+        
+        /* Utility Classes */
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+        
+        .grid {
+            display: grid;
+            gap: 1rem;
+        }
+        
+        .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        
+        @media (min-width: 768px) {
+            .md\\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .md\\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        
+        @media (min-width: 1024px) {
+            .lg\\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .lg\\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .lg\\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+        
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-center { justify-content: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-3 { gap: 0.75rem; }
+        .gap-4 { gap: 1rem; }
+        .gap-6 { gap: 1.5rem; }
+        .gap-8 { gap: 2rem; }
+        
+        .text-center { text-align: center; }
+        .text-white { color: white; }
+        .text-gray-600 { color: #4b5563; }
+        .text-gray-700 { color: #374151; }
+        .text-gray-800 { color: #1f2937; }
+        
+        .text-xs { font-size: 0.75rem; }
+        .text-sm { font-size: 0.875rem; }
+        .text-lg { font-size: 1.125rem; }
+        .text-xl { font-size: 1.25rem; }
+        .text-2xl { font-size: 1.5rem; }
+        .text-3xl { font-size: 1.875rem; }
+        .text-5xl { font-size: 3rem; }
+        
+        .font-semibold { font-weight: 600; }
+        .font-bold { font-weight: 700; }
+        
+        .p-2 { padding: 0.5rem; }
+        .p-3 { padding: 0.75rem; }
+        .p-4 { padding: 1rem; }
+        .p-6 { padding: 1.5rem; }
+        .p-8 { padding: 2rem; }
+        .px-4 { padding-left: 1rem; padding-right: 1rem; }
+        .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+        .px-8 { padding-left: 2rem; padding-right: 2rem; }
+        .px-12 { padding-left: 3rem; padding-right: 3rem; }
+        .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+        .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+        
+        .m-0 { margin: 0; }
+        .mb-1 { margin-bottom: 0.25rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .mb-8 { margin-bottom: 2rem; }
+        .mt-1 { margin-top: 0.25rem; }
+        .mt-2 { margin-top: 0.5rem; }
+        .mt-4 { margin-top: 1rem; }
+        .mt-8 { margin-top: 2rem; }
+        .mr-2 { margin-right: 0.5rem; }
+        .mr-3 { margin-right: 0.75rem; }
+        .mr-4 { margin-right: 1rem; }
+        .ml-6 { margin-left: 1.5rem; }
+        
+        .w-full { width: 100%; }
+        .flex-1 { flex: 1; }
+        
+        .rounded { border-radius: 0.25rem; }
+        .rounded-lg { border-radius: 0.5rem; }
+        .rounded-xl { border-radius: 0.75rem; }
+        .rounded-2xl { border-radius: 1rem; }
+        .rounded-3xl { border-radius: 1.5rem; }
+        .rounded-full { border-radius: 9999px; }
+        
+        .shadow-md { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+        .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }
+        
+        .bg-white { background-color: white; }
+        .bg-gray-50 { background-color: #f9fafb; }
+        
+        .border { border-width: 1px; }
+        .border-2 { border-width: 2px; }
+        .border-gray-300 { border-color: #d1d5db; }
+        .border-l-4 { border-left-width: 4px; }
+        
+        .overflow-hidden { overflow: hidden; }
+        .space-y-1 > * + * { margin-top: 0.25rem; }
+        .space-y-2 > * + * { margin-top: 0.5rem; }
+        .space-y-3 > * + * { margin-top: 0.75rem; }
+        .space-y-4 > * + * { margin-top: 1rem; }
+        .space-y-6 > * + * { margin-top: 1.5rem; }
+        .space-y-8 > * + * { margin-top: 2rem; }
+        
+        .opacity-50 { opacity: 0.5; }
+        .opacity-60 { opacity: 0.6; }
+        .opacity-75 { opacity: 0.75; }
+        .opacity-90 { opacity: 0.9; }
+        
+        input, select {
+            width: 100%;
+            outline: none;
+        }
+        
+        input:focus, select:focus {
+            outline: 2px solid #667eea;
+            outline-offset: 2px;
+        }
+        
+        button {
+            cursor: pointer;
+            border: none;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        button:disabled:hover {
+            transform: none;
+        }
+        
+        /* Color backgrounds */
+        .bg-blue-50 { background-color: #eff6ff; }
+        .bg-blue-500 { background-color: #3b82f6; }
+        .bg-blue-600 { background-color: #2563eb; }
+        .bg-blue-700 { background-color: #1d4ed8; }
+        .bg-purple-50 { background-color: #faf5ff; }
+        .bg-purple-600 { background-color: #9333ea; }
+        .bg-green-50 { background-color: #f0fdf4; }
+        .bg-green-400 { background-color: #4ade80; }
+        .bg-green-500 { background-color: #22c55e; }
+        .bg-green-600 { background-color: #16a34a; }
+        .bg-cyan-50 { background-color: #ecfeff; }
+        .bg-orange-50 { background-color: #fff7ed; }
+        .bg-orange-500 { background-color: #f97316; }
+        .bg-orange-600 { background-color: #ea580c; }
+        .bg-yellow-50 { background-color: #fefce8; }
+        .bg-yellow-200 { background-color: #fef08a; }
+        .bg-yellow-500 { background-color: #eab308; }
+        .bg-red-50 { background-color: #fef2f2; }
+        .bg-red-200 { background-color: #fecaca; }
+        .bg-red-500 { background-color: #ef4444; }
+        .bg-red-700 { background-color: #b91c1c; }
+        .bg-gray-500 { background-color: #6b7280; }
+        .bg-gray-600 { background-color: #4b5563; }
+        .bg-gray-700 { background-color: #374151; }
+        
+        .text-blue-600 { color: #2563eb; }
+        .text-blue-800 { color: #1e40af; }
+        .text-purple-600 { color: #9333ea; }
+        .text-green-600 { color: #16a34a; }
+        .text-green-800 { color: #166534; }
+        .text-cyan-600 { color: #0891b2; }
+        .text-cyan-800 { color: #155e75; }
+        .text-orange-500 { color: #f97316; }
+        .text-orange-600 { color: #ea580c; }
+        .text-orange-800 { color: #9a3412; }
+        .text-yellow-600 { color: #ca8a04; }
+        .text-yellow-700 { color: #a16207; }
+        .text-red-500 { color: #ef4444; }
+        .text-red-600 { color: #dc2626; }
+        
+        .border-purple-200 { border-color: #e9d5ff; }
+        .border-blue-200 { border-color: #bfdbfe; }
+        .border-green-200 { border-color: #bbf7d0; }
+        .border-yellow-200 { border-color: #fef08a; }
+        .border-yellow-500 { border-color: #eab308; }
+        .border-red-200 { border-color: #fecaca; }
+        
+        .hover\\:bg-blue-700:hover { background-color: #1d4ed8; }
+        .hover\\:bg-gray-700:hover { background-color: #374151; }
+        .hover\\:text-red-700:hover { color: #b91c1c; }
+        
+        /* Gradients */
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .bg-gradient-to-r {
+            background-image: linear-gradient(to right, var(--tw-gradient-stops));
+        }
+        
+        .bg-gradient-to-br {
+            background-image: linear-gradient(to bottom right, var(--tw-gradient-stops));
+        }
+        
+        .from-blue-50 { --tw-gradient-from: #eff6ff; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(239, 246, 255, 0)); }
+        .from-blue-500 { --tw-gradient-from: #3b82f6; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(59, 130, 246, 0)); }
+        .from-green-400 { --tw-gradient-from: #4ade80; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(74, 222, 128, 0)); }
+        .from-green-50 { --tw-gradient-from: #f0fdf4; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(240, 253, 244, 0)); }
+        .from-green-500 { --tw-gradient-from: #22c55e; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(34, 197, 94, 0)); }
+        .from-green-600 { --tw-gradient-from: #16a34a; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(22, 163, 74, 0)); }
+        .from-purple-50 { --tw-gradient-from: #faf5ff; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(250, 245, 255, 0)); }
+        .from-purple-500 { --tw-gradient-from: #a855f7; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(168, 85, 247, 0)); }
+        .from-orange-500 { --tw-gradient-from: #f97316; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(249, 115, 22, 0)); }
+        .from-gray-500 { --tw-gradient-from: #6b7280; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(107, 114, 128, 0)); }
+        .from-gray-600 { --tw-gradient-from: #4b5563; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(75, 85, 99, 0)); }
+        
+        .to-blue-500 { --tw-gradient-to: #3b82f6; }
+        .to-blue-600 { --tw-gradient-to: #2563eb; }
+        .to-purple-50 { --tw-gradient-to: #faf5ff; }
+        .to-purple-600 { --tw-gradient-to: #9333ea; }
+        .to-purple-700 { --tw-gradient-to: #7e22ce; }
+        .to-pink-50 { --tw-gradient-to: #fdf2f8; }
+        .to-teal-50 { --tw-gradient-to: #f0fdfa; }
+        .to-green-600 { --tw-gradient-to: #16a34a; }
+        .to-emerald-600 { --tw-gradient-to: #059669; }
+        .to-emerald-700 { --tw-gradient-to: #047857; }
+        .to-orange-600 { --tw-gradient-to: #ea580c; }
+        .to-gray-600 { --tw-gradient-to: #4b5563; }
+        .to-gray-700 { --tw-gradient-to: #374151; }
+        
+        .hover\\:from-blue-600:hover { --tw-gradient-from: #2563eb; }
+        .hover\\:from-green-600:hover { --tw-gradient-from: #16a34a; }
+        .hover\\:from-gray-600:hover { --tw-gradient-from: #4b5563; }
+        .hover\\:to-purple-700:hover { --tw-gradient-to: #7e22ce; }
+        .hover\\:to-emerald-700:hover { --tw-gradient-to: #047857; }
+        .hover\\:to-gray-700:hover { --tw-gradient-to: #374151; }
+        
+        .pb-2 { padding-bottom: 0.5rem; }
+        .drop-shadow-lg { filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.04)) drop-shadow(0 4px 3px rgba(0, 0, 0, 0.1)); }
+        
+        /* Special Components */
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .input-field {
+            transition: all 0.3s ease;
+            padding: 0.75rem 1rem;
+            border: 2px solid #d1d5db;
+            border-radius: 0.5rem;
+            width: 100%;
+            font-size: 1rem;
+        }
+        
+        /* Remove number input spinners */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        
+        .input-field:focus {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+            border-color: #667eea;
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .result-card {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.6;
+            }
+        }
+        
+        .counter-badge {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            animation: fadeIn 1s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .tab-button {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            background: transparent;
+            color: white;
+        }
+        
+        .tab-button:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .tab-button.active {
+            background: white;
+            color: #7c3aed;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(to right, #22c55e, #059669);
+            color: white;
+            padding: 1rem 3rem;
+            border-radius: 0.75rem;
+            font-weight: 700;
+            font-size: 1.125rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(to right, #16a34a, #047857);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            transform: scale(1.05);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(to right, #6b7280, #4b5563);
+            color: white;
+            padding: 1rem 3rem;
+            border-radius: 0.75rem;
+            font-weight: 700;
+            font-size: 1.125rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-secondary:hover {
+            background: linear-gradient(to right, #4b5563, #374151);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-danger {
+            color: #ef4444;
+            background: transparent;
+            padding: 0.5rem;
+        }
+        
+        .btn-danger:hover {
+            color: #b91c1c;
+        }
+        
+        .btn-add {
+            background: #2563eb;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-add:hover {
+            background: #1d4ed8;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        @media print {
+            body {
+                background: white;
+            }
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Visitor Counter Component
+        const VisitorCounter = () => {
+            const [visitorCount, setVisitorCount] = useState(0);
+            const [todayCount, setTodayCount] = useState(0);
+
+            useEffect(() => {
+                // Get or initialize visitor count from localStorage
+                const totalVisits = localStorage.getItem('totalVisitorCount');
+                const today = new Date().toDateString();
+                const lastVisitDate = localStorage.getItem('lastVisitDate');
+                const todayVisits = localStorage.getItem('todayVisitorCount');
+
+                // Update total count
+                const newTotalCount = totalVisits ? parseInt(totalVisits) + 1 : 1;
+                localStorage.setItem('totalVisitorCount', newTotalCount);
+                setVisitorCount(newTotalCount);
+
+                // Update today's count
+                if (lastVisitDate === today) {
+                    const newTodayCount = todayVisits ? parseInt(todayVisits) + 1 : 1;
+                    localStorage.setItem('todayVisitorCount', newTodayCount);
+                    setTodayCount(newTodayCount);
+                } else {
+                    localStorage.setItem('lastVisitDate', today);
+                    localStorage.setItem('todayVisitorCount', '1');
+                    setTodayCount(1);
+                }
+            }, []);
+
+            return (
+                <div className="flex gap-4 justify-center mb-6">
+                    <div className="counter-badge text-white px-6 py-3 rounded-full shadow-lg flex items-center gap-3">
+                        <i className="fas fa-users text-2xl"></i>
+                        <div>
+                            <div className="text-xs opacity-90">ผู้เข้าชมทั้งหมด</div>
+                            <div className="text-2xl font-bold">{visitorCount.toLocaleString()}</div>
+                        </div>
+                    </div>
+                    <div className="bg-gradient-to-r from-green-400 to-blue-500 text-white px-6 py-3 rounded-full shadow-lg flex items-center gap-3">
+                        <i className="fas fa-calendar-day text-2xl"></i>
+                        <div>
+                            <div className="text-xs opacity-90">วันนี้</div>
+                            <div className="text-2xl font-bold">{todayCount.toLocaleString()}</div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Main App Component
+        const CompressorDesignApp = () => {
+            const [activeTab, setActiveTab] = useState('input');
+            const [consumers, setConsumers] = useState([
+                { id: 1, flow: '', flowUnit: 'l/s', pressure: '', pressureUnit: 'bar(e)', dewPoint: '' }
+            ]);
+            const [ambient, setAmbient] = useState({
+                designTemp: '20',
+                maxTemp: '30',
+                pressure: '1',
+                humidity: '60',
+                altitude: '0'
+            });
+            const [systemConfig, setSystemConfig] = useState({
+                compressorType: 'oil-lubricated',
+                coolingType: 'air-cooled',
+                safetyMargin: '15'
+            });
+            const [results, setResults] = useState(null);
+
+            // Add new consumer
+            const addConsumer = () => {
+                setConsumers([...consumers, {
+                    id: consumers.length + 1,
+                    flow: '',
+                    flowUnit: 'l/s',
+                    pressure: '',
+                    pressureUnit: 'bar(e)',
+                    dewPoint: ''
+                }]);
+            };
+
+            // Remove consumer
+            const removeConsumer = (id) => {
+                if (consumers.length > 1) {
+                    setConsumers(consumers.filter(c => c.id !== id));
+                }
+            };
+
+            // Update consumer data
+            const updateConsumer = (id, field, value) => {
+                setConsumers(consumers.map(c => 
+                    c.id === id ? { ...c, [field]: value } : c
+                ));
+            };
+
+            // Convert flow to l/s (FAD)
+            const convertFlowToLS = (flow, unit, pressure, ambientPressure, ambientTemp) => {
+                const flowNum = parseFloat(flow);
+                if (isNaN(flowNum)) return 0;
+
+                if (unit === 'Nm3/min') {
+                    // Convert Nm3/min to Nl/s first: Nm3/min × 1000 / 60
+                    const nlPerSec = (flowNum * 1000) / 60;
+                    // Convert to FAD using formula from document
+                    const T0 = 273 + 20; // Standard temperature
+                    const P0 = 1; // Standard pressure
+                    const T1 = 273 + parseFloat(ambientTemp);
+                    const P1 = parseFloat(ambientPressure);
+                    return nlPerSec * (T1 / T0) * (P0 / P1);
+                } else if (unit === 'l/s') {
+                    return flowNum;
+                }
+                return flowNum;
+            };
+
+            // Convert pressure to bar(e)
+            const convertPressureToBarE = (pressure, unit, ambientPressure) => {
+                const pressureNum = parseFloat(pressure);
+                if (isNaN(pressureNum)) return 0;
+
+                if (unit === 'bar(a)') {
+                    return pressureNum - parseFloat(ambientPressure);
+                }
+                return pressureNum;
+            };
+
+            // Calculate system
+            const calculateSystem = () => {
+                // Convert all flows to l/s (FAD) and pressures to bar(e)
+                const convertedConsumers = consumers.map(c => ({
+                    ...c,
+                    flowLS: convertFlowToLS(c.flow, c.flowUnit, c.pressure, ambient.pressure, ambient.maxTemp),
+                    pressureBarE: convertPressureToBarE(c.pressure, c.pressureUnit, ambient.pressure)
+                }));
+
+                // Calculate total flow
+                const totalFlow = convertedConsumers.reduce((sum, c) => sum + c.flowLS, 0);
+                const safetyMarginFactor = 1 + (parseFloat(systemConfig.safetyMargin) / 100);
+                const dimensionedFlow = totalFlow * safetyMarginFactor;
+
+                // Find maximum pressure requirement
+                const maxPressure = Math.max(...convertedConsumers.map(c => c.pressureBarE));
+                
+                // Assume pressure drop
+                const assumedPressureDrop = 1.5;
+                const requiredCompressorPressure = maxPressure + assumedPressureDrop;
+
+                // Calculate air receiver volume (from formula 5.3.1)
+                const P1 = parseFloat(ambient.pressure);
+                const T1 = 273 + parseFloat(ambient.maxTemp);
+                const T0 = 273 + parseFloat(ambient.maxTemp) + 10; // +10°C from compressor
+                const fmax = 1 / 30; // 30 seconds cycle
+                const pDiff = 0.5; // Typical load/unload difference
+                
+                const airReceiverVolume = (dimensionedFlow * P1 * T0) / (fmax * pDiff * T1);
+
+                // Calculate refrigerant dryer capacity
+                // Correction factors from document section 5.3.4
+                const tempCorrectionFactor = 0.95; // For 40°C inlet and +5°C dew point
+                const pressureCorrectionFactor = 1.0; // For 7 bar
+                const ambientCorrectionFactor = 0.95; // For 30°C ambient
+                
+                const dryerCapacity = dimensionedFlow / (tempCorrectionFactor * pressureCorrectionFactor * ambientCorrectionFactor);
+
+                // Calculate condensate quantity (section 5.4.1)
+                const relativeHumidity = parseFloat(ambient.humidity) / 100;
+                const waterContentAt30C = 0.030078; // g/litre from steam tables
+                const f1 = relativeHumidity * waterContentAt30C * dimensionedFlow;
+                
+                const waterContentAt5C = 0.006797; // g/litre at 5°C
+                const f2 = waterContentAt5C * dimensionedFlow;
+                const condensateFlow = (f1 - f2) * 3.6; // kg/hour
+
+                // Calculate ventilation requirement (section 5.4.2)
+                const compressorPower = dimensionedFlow * 0.39; // Approximate: 0.39 kW per l/s at 7 bar
+                const shaftPower = compressorPower * 0.93;
+                const totalHeat = 0.94 * shaftPower + (compressorPower - shaftPower) + (dryerCapacity * 0.011);
+                const ventilationFlow = (totalHeat / (1.006 * 10)) / 1.2;
+
+                // Altitude correction (section 5.6)
+                const altitude = parseFloat(ambient.altitude);
+                let altitudeFactor = 1.0;
+                if (altitude > 0) {
+                    // Approximate pressure at altitude
+                    const pressureAtAltitude = 1.0 * Math.exp(-altitude / 8500);
+                    altitudeFactor = 1.0 / pressureAtAltitude;
+                }
+
+                const adjustedFlow = dimensionedFlow * altitudeFactor;
+
+                // Calculate pressure drops (section 5.3.6)
+                const pressureDrops = {
+                    oilFilter: 0.14,
+                    dryer: 0.09,
+                    dustFilter: 0.20,
+                    pipeCompressorRoom: 0.05,
+                    pipeToConsumers: 0.10,
+                    total: 0.58
+                };
+
+                const actualPressureAtConsumers = requiredCompressorPressure - pressureDrops.total;
+
+                setResults({
+                    convertedConsumers,
+                    totalFlow,
+                    dimensionedFlow: adjustedFlow,
+                    safetyMarginFactor,
+                    maxPressure,
+                    requiredCompressorPressure,
+                    airReceiverVolume,
+                    dryerCapacity,
+                    condensateFlow,
+                    ventilationFlow,
+                    pressureDrops,
+                    actualPressureAtConsumers,
+                    compressorPower,
+                    altitudeFactor
+                });
+
+                setActiveTab('results');
+            };
+
+            // Reset form
+            const resetForm = () => {
+                setConsumers([
+                    { id: 1, flow: '', flowUnit: 'l/s', pressure: '', pressureUnit: 'bar(e)', dewPoint: '' }
+                ]);
+                setAmbient({
+                    designTemp: '20',
+                    maxTemp: '30',
+                    pressure: '1',
+                    humidity: '60',
+                    altitude: '0'
+                });
+                setSystemConfig({
+                    compressorType: 'oil-lubricated',
+                    coolingType: 'air-cooled',
+                    safetyMargin: '15'
+                });
+                setResults(null);
+                setActiveTab('input');
+            };
+
+            return (
+                <div className="min-h-screen py-8 px-4" style={{background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'}}>
+                    <div className="container">
+                        {/* Header */}
+                        <div className="text-center mb-8">
+                            <h1 className="text-5xl font-bold text-white mb-4 drop-shadow-lg">
+                                <i className="fas fa-cogs mr-4"></i>
+                                Compressor System Design Calculator
+                            </h1>
+                            <p className="text-white text-xl opacity-90">ระบบออกแบบและคำนวณขนาดคอมเพรสเซอร์อัตโนมัติ</p>
+                            <p className="text-white text-sm opacity-75 mt-2">Based on Atlas Copco Calculation Standards</p>
+                        </div>
+
+                        {/* Visitor Counter */}
+                        <VisitorCounter />
+
+                        {/* Main Content */}
+                        <div className="glass-effect rounded-3xl shadow-2xl overflow-hidden">
+                            {/* Tabs */}
+                            <div className="gradient-bg p-2">
+                                <div className="flex gap-2">
+                                    <button
+                                        onClick={() => setActiveTab('input')}
+                                        className={`tab-button ${activeTab === 'input' ? 'active' : ''}`}
+                                    >
+                                        <i className="fas fa-edit mr-2"></i>ข้อมูลระบบ
+                                    </button>
+                                    <button
+                                        onClick={() => setActiveTab('results')}
+                                        className={`tab-button ${activeTab === 'results' ? 'active' : ''}`}
+                                        disabled={!results}
+                                    >
+                                        <i className="fas fa-chart-line mr-2"></i>ผลการคำนวณ
+                                    </button>
+                                    <button
+                                        onClick={() => setActiveTab('report')}
+                                        className={`tab-button ${activeTab === 'report' ? 'active' : ''}`}
+                                        disabled={!results}
+                                    >
+                                        <i className="fas fa-file-alt mr-2"></i>รายงาน
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Tab Content */}
+                            <div className="p-8">
+                                {/* Input Tab */}
+                                {activeTab === 'input' && (
+                                    <div className="space-y-8">
+                                        {/* Consumers Section */}
+                                        <div className="card-hover bg-gradient-to-br from-blue-50 to-purple-50 p-6 rounded-2xl">
+                                            <div className="flex justify-between items-center mb-6">
+                                                <h3 className="text-2xl font-bold text-gray-800">
+                                                    <i className="fas fa-industry mr-3 text-blue-600"></i>
+                                                    ข้อมูลผู้ใช้อากาศอัด (Consumers)
+                                                </h3>
+                                                <button
+                                                    onClick={addConsumer}
+                                                    className="btn-add"
+                                                >
+                                                    <i className="fas fa-plus mr-2"></i>เพิ่ม Consumer
+                                                </button>
+                                            </div>
+
+                                            {consumers.map((consumer, index) => (
+                                                <div key={consumer.id} className="bg-white p-6 rounded-xl mb-4 shadow-md">
+                                                    <div className="flex justify-between items-center mb-4">
+                                                        <h4 className="text-lg font-semibold text-gray-700">
+                                                            Consumer {index + 1}
+                                                        </h4>
+                                                        {consumers.length > 1 && (
+                                                            <button
+                                                                onClick={() => removeConsumer(consumer.id)}
+                                                                className="btn-danger"
+                                                            >
+                                                                <i className="fas fa-trash text-xl"></i>
+                                                            </button>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                                        <div>
+                                                            <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                                                <i className="fas fa-wind mr-2 text-blue-500"></i>
+                                                                อัตราการไหล (Flow)
+                                                            </label>
+                                                            <div className="flex gap-2">
+                                                                <input
+                                                                    type="number"
+                                                                    value={consumer.flow}
+                                                                    onChange={(e) => updateConsumer(consumer.id, 'flow', e.target.value)}
+                                                                    className="input-field"
+                                                                    placeholder="ใส่ค่า"
+                                                                    step="0.1"
+                                                                    style={{flex: 1}}
+                                                                />
+                                                                <select
+                                                                    value={consumer.flowUnit}
+                                                                    onChange={(e) => updateConsumer(consumer.id, 'flowUnit', e.target.value)}
+                                                                    className="input-field"
+                                                                    style={{width: '150px', flex: 'none'}}
+                                                                >
+                                                                    <option value="l/s">l/s (FAD)</option>
+                                                                    <option value="Nm3/min">Nm³/min</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+
+                                                        <div>
+                                                            <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                                                <i className="fas fa-gauge-high mr-2 text-purple-500"></i>
+                                                                ความดัน (Pressure)
+                                                            </label>
+                                                            <div className="flex gap-2">
+                                                                <input
+                                                                    type="number"
+                                                                    value={consumer.pressure}
+                                                                    onChange={(e) => updateConsumer(consumer.id, 'pressure', e.target.value)}
+                                                                    className="input-field"
+                                                                    placeholder="ใส่ค่า"
+                                                                    step="0.1"
+                                                                    style={{flex: 1}}
+                                                                />
+                                                                <select
+                                                                    value={consumer.pressureUnit}
+                                                                    onChange={(e) => updateConsumer(consumer.id, 'pressureUnit', e.target.value)}
+                                                                    className="input-field"
+                                                                    style={{width: '120px', flex: 'none'}}
+                                                                >
+                                                                    <option value="bar(e)">bar(e)</option>
+                                                                    <option value="bar(a)">bar(a)</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+
+                                                        <div>
+                                                            <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                                                <i className="fas fa-droplet mr-2 text-cyan-500"></i>
+                                                                จุดน้ำค้าง (Dew Point °C)
+                                                            </label>
+                                                            <input
+                                                                type="number"
+                                                                value={consumer.dewPoint}
+                                                                onChange={(e) => updateConsumer(consumer.id, 'dewPoint', e.target.value)}
+                                                                className="input-field"
+                                                                placeholder="+5"
+                                                                step="1"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {/* Ambient Conditions */}
+                                        <div className="card-hover bg-gradient-to-br from-green-50 to-teal-50 p-6 rounded-2xl">
+                                            <h3 className="text-2xl font-bold text-gray-800 mb-6">
+                                                <i className="fas fa-cloud-sun mr-3 text-green-600"></i>
+                                                สภาวะแวดล้อม (Ambient Conditions)
+                                            </h3>
+
+                                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                                <div className="bg-white p-4 rounded-xl shadow-md">
+                                                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                                        <i className="fas fa-temperature-three-quarters mr-2 text-orange-500"></i>
+                                                        อุณหภูมิออกแบบ (°C)
+                                                    </label>
+                                                    <input
+                                                        type="number"
+                                                        value={ambient.designTemp}
+                                                        onChange={(e) => setAmbient({ ...ambient, designTemp: e.target.value })}
+                                                        className="input-field"
+                                                        step="1"
+                                                    />
+                                                </div>
+
+                                                <div className="bg-white p-4 rounded-xl shadow-md">
+                                                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                                        <i className="fas fa-temperature-high mr-2 text-red-500"></i>
+                                                        อุณหภูมิสูงสุด (°C)
+                                                    </label>
+                                                    <input
+                                                        type="number"
+                                                        value={ambient.maxTemp}
+                                                        onChange={(e) => setAmbient({ ...ambient, maxTemp: e.target.value })}
+                                                        className="input-field"
+                                                        step="1"
+                                                    />
+                                                </div>
+
+                                                <div className="bg-white p-4 rounded-xl shadow-md">
+                                                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                                        <i className="fas fa-gauge mr-2 text-blue-500"></i>
+                                                        ความดันบรรยากาศ (bar(a))
+                                                    </label>
+                                                    <input
+                                                        type="number"
+                                                        value={ambient.pressure}
+                                                        onChange={(e) => setAmbient({ ...ambient, pressure: e.target.value })}
+                                                        className="input-field"
+                                                        step="0.01"
+                                                    />
+                                                </div>
+
+                                                <div className="bg-white p-4 rounded-xl shadow-md">
+                                                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                                        <i className="fas fa-water mr-2 text-cyan-500"></i>
+                                                        ความชื้น (%)
+                                                    </label>
+                                                    <input
+                                                        type="number"
+                                                        value={ambient.humidity}
+                                                        onChange={(e) => setAmbient({ ...ambient, humidity: e.target.value })}
+                                                        className="input-field"
+                                                        step="1"
+                                                        min="0"
+                                                        max="100"
+                                                    />
+                                                </div>
+
+                                                <div className="bg-white p-4 rounded-xl shadow-md">
+                                                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                                        <i className="fas fa-mountain mr-2 text-gray-600"></i>
+                                                        ความสูงจากระดับน้ำทะเล (m)
+                                                    </label>
+                                                    <input
+                                                        type="number"
+                                                        value={ambient.altitude}
+                                                        onChange={(e) => setAmbient({ ...ambient, altitude: e.target.value })}
+                                                        className="input-field"
+                                                        step="100"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* System Configuration */}
+                                        <div className="card-hover bg-gradient-to-br from-purple-50 to-pink-50 p-6 rounded-2xl">
+                                            <h3 className="text-2xl font-bold text-gray-800 mb-6">
+                                                <i className="fas fa-sliders mr-3 text-purple-600"></i>
+                                                การตั้งค่าระบบ (System Configuration)
+                                            </h3>
+
+                                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                                <div className="bg-white p-4 rounded-xl shadow-md">
+                                                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                                        <i className="fas fa-oil-can mr-2 text-yellow-600"></i>
+                                                        ประเภทคอมเพรสเซอร์
+                                                    </label>
+                                                    <select
+                                                        value={systemConfig.compressorType}
+                                                        onChange={(e) => setSystemConfig({ ...systemConfig, compressorType: e.target.value })}
+                                                        className="input-field"
+                                                    >
+                                                        <option value="oil-lubricated">Oil Lubricated</option>
+                                                        <option value="oil-free">Oil Free</option>
+                                                    </select>
+                                                </div>
+
+                                                <div className="bg-white p-4 rounded-xl shadow-md">
+                                                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                                        <i className="fas fa-fan mr-2 text-blue-500"></i>
+                                                        ระบบระบายความร้อน
+                                                    </label>
+                                                    <select
+                                                        value={systemConfig.coolingType}
+                                                        onChange={(e) => setSystemConfig({ ...systemConfig, coolingType: e.target.value })}
+                                                        className="input-field"
+                                                    >
+                                                        <option value="air-cooled">Air Cooled</option>
+                                                        <option value="water-cooled">Water Cooled</option>
+                                                    </select>
+                                                </div>
+
+                                                <div className="bg-white p-4 rounded-xl shadow-md">
+                                                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                                        <i className="fas fa-shield-halved mr-2 text-green-600"></i>
+                                                        Safety Margin (%)
+                                                    </label>
+                                                    <input
+                                                        type="number"
+                                                        value={systemConfig.safetyMargin}
+                                                        onChange={(e) => setSystemConfig({ ...systemConfig, safetyMargin: e.target.value })}
+                                                        className="input-field"
+                                                        step="1"
+                                                        min="0"
+                                                        max="50"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Action Buttons */}
+                                        <div className="flex gap-4 justify-center">
+                                            <button
+                                                onClick={calculateSystem}
+                                                className="btn-primary"
+                                            >
+                                                <i className="fas fa-calculator mr-3"></i>
+                                                คำนวณระบบ
+                                            </button>
+                                            <button
+                                                onClick={resetForm}
+                                                className="btn-secondary"
+                                            >
+                                                <i className="fas fa-redo mr-3"></i>
+                                                ล้างข้อมูล
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Results Tab */}
+                                {activeTab === 'results' && results && (
+                                    <div className="space-y-6">
+                                        {/* Summary Cards */}
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                            <div className="result-card bg-gradient-to-br from-blue-500 to-blue-600 text-white p-6 rounded-2xl shadow-xl">
+                                                <div className="flex items-center justify-between">
+                                                    <div>
+                                                        <p className="text-sm opacity-90">อัตราการไหลรวม</p>
+                                                        <p className="text-3xl font-bold mt-2">{results.dimensionedFlow.toFixed(1)}</p>
+                                                        <p className="text-sm opacity-90">l/s (FAD)</p>
+                                                    </div>
+                                                    <i className="fas fa-wind text-5xl opacity-50"></i>
+                                                </div>
+                                            </div>
+
+                                            <div className="result-card bg-gradient-to-br from-purple-500 to-purple-600 text-white p-6 rounded-2xl shadow-xl">
+                                                <div className="flex items-center justify-between">
+                                                    <div>
+                                                        <p className="text-sm opacity-90">ความดันที่ต้องการ</p>
+                                                        <p className="text-3xl font-bold mt-2">{results.requiredCompressorPressure.toFixed(1)}</p>
+                                                        <p className="text-sm opacity-90">bar(e)</p>
+                                                    </div>
+                                                    <i className="fas fa-gauge-high text-5xl opacity-50"></i>
+                                                </div>
+                                            </div>
+
+                                            <div className="result-card bg-gradient-to-br from-green-500 to-green-600 text-white p-6 rounded-2xl shadow-xl">
+                                                <div className="flex items-center justify-between">
+                                                    <div>
+                                                        <p className="text-sm opacity-90">ขนาดถังลม</p>
+                                                        <p className="text-3xl font-bold mt-2">{results.airReceiverVolume.toFixed(0)}</p>
+                                                        <p className="text-sm opacity-90">litres</p>
+                                                    </div>
+                                                    <i className="fas fa-tank-water text-5xl opacity-50"></i>
+                                                </div>
+                                            </div>
+
+                                            <div className="result-card bg-gradient-to-br from-orange-500 to-orange-600 text-white p-6 rounded-2xl shadow-xl">
+                                                <div className="flex items-center justify-between">
+                                                    <div>
+                                                        <p className="text-sm opacity-90">กำลังไฟฟ้า</p>
+                                                        <p className="text-3xl font-bold mt-2">{results.compressorPower.toFixed(1)}</p>
+                                                        <p className="text-sm opacity-90">kW</p>
+                                                    </div>
+                                                    <i className="fas fa-bolt text-5xl opacity-50"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Detailed Results */}
+                                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                            {/* Consumer Details */}
+                                            <div className="result-card bg-white p-6 rounded-2xl shadow-lg">
+                                                <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                                                    <i className="fas fa-list-check mr-3 text-blue-600"></i>
+                                                    รายละเอียด Consumers
+                                                </h3>
+                                                <div className="space-y-3">
+                                                    {results.convertedConsumers.map((c, index) => (
+                                                        <div key={index} className="bg-gray-50 p-4 rounded-lg">
+                                                            <p className="font-semibold text-gray-700 mb-2">Consumer {index + 1}</p>
+                                                            <div className="grid grid-cols-2 gap-2 text-sm">
+                                                                <p className="text-gray-600">Flow (FAD):</p>
+                                                                <p className="font-semibold">{c.flowLS.toFixed(2)} l/s</p>
+                                                                <p className="text-gray-600">Pressure:</p>
+                                                                <p className="font-semibold">{c.pressureBarE.toFixed(2)} bar(e)</p>
+                                                                <p className="text-gray-600">Dew Point:</p>
+                                                                <p className="font-semibold">{c.dewPoint}°C</p>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                    <div className="bg-blue-50 p-4 rounded-lg border-2 border-blue-200">
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            <p className="font-semibold text-gray-700">Total Flow:</p>
+                                                            <p className="font-bold text-blue-600">{results.totalFlow.toFixed(2)} l/s</p>
+                                                            <p className="font-semibold text-gray-700">Safety Margin:</p>
+                                                            <p className="font-bold text-blue-600">{((results.safetyMarginFactor - 1) * 100).toFixed(0)}%</p>
+                                                            <p className="font-semibold text-gray-700">Dimensioned Flow:</p>
+                                                            <p className="font-bold text-blue-600">{results.dimensionedFlow.toFixed(2)} l/s</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Dryer Specifications */}
+                                            <div className="result-card bg-white p-6 rounded-2xl shadow-lg">
+                                                <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                                                    <i className="fas fa-snowflake mr-3 text-cyan-600"></i>
+                                                    ข้อมูล Refrigerant Dryer
+                                                </h3>
+                                                <div className="space-y-4">
+                                                    <div className="bg-cyan-50 p-4 rounded-lg">
+                                                        <p className="text-sm text-gray-600 mb-1">Required Capacity</p>
+                                                        <p className="text-2xl font-bold text-cyan-600">{results.dryerCapacity.toFixed(1)} l/s</p>
+                                                    </div>
+                                                    <div className="bg-blue-50 p-4 rounded-lg">
+                                                        <p className="text-sm text-gray-600 mb-1">Condensate Flow</p>
+                                                        <p className="text-2xl font-bold text-blue-600">{results.condensateFlow.toFixed(2)} kg/hr</p>
+                                                    </div>
+                                                    <div className="bg-orange-50 p-4 rounded-lg">
+                                                        <p className="text-sm text-gray-600 mb-1">Ventilation Required</p>
+                                                        <p className="text-2xl font-bold text-orange-600">{results.ventilationFlow.toFixed(1)} m³/s</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Pressure Drop Details */}
+                                        <div className="result-card bg-white p-6 rounded-2xl shadow-lg">
+                                            <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                                                <i className="fas fa-chart-line mr-3 text-red-600"></i>
+                                                การตกของความดัน (Pressure Drop)
+                                            </h3>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                                <div className="bg-gray-50 p-4 rounded-lg">
+                                                    <p className="text-sm text-gray-600">Oil Filter</p>
+                                                    <p className="text-xl font-bold text-gray-800">{results.pressureDrops.oilFilter.toFixed(2)} bar</p>
+                                                </div>
+                                                <div className="bg-gray-50 p-4 rounded-lg">
+                                                    <p className="text-sm text-gray-600">Dryer</p>
+                                                    <p className="text-xl font-bold text-gray-800">{results.pressureDrops.dryer.toFixed(2)} bar</p>
+                                                </div>
+                                                <div className="bg-gray-50 p-4 rounded-lg">
+                                                    <p className="text-sm text-gray-600">Dust Filter</p>
+                                                    <p className="text-xl font-bold text-gray-800">{results.pressureDrops.dustFilter.toFixed(2)} bar</p>
+                                                </div>
+                                                <div className="bg-gray-50 p-4 rounded-lg">
+                                                    <p className="text-sm text-gray-600">Pipe (Compressor Room)</p>
+                                                    <p className="text-xl font-bold text-gray-800">{results.pressureDrops.pipeCompressorRoom.toFixed(2)} bar</p>
+                                                </div>
+                                                <div className="bg-gray-50 p-4 rounded-lg">
+                                                    <p className="text-sm text-gray-600">Pipe (To Consumers)</p>
+                                                    <p className="text-xl font-bold text-gray-800">{results.pressureDrops.pipeToConsumers.toFixed(2)} bar</p>
+                                                </div>
+                                                <div className="bg-red-50 p-4 rounded-lg border-2 border-red-200">
+                                                    <p className="text-sm text-gray-600">Total Pressure Drop</p>
+                                                    <p className="text-xl font-bold text-red-600">{results.pressureDrops.total.toFixed(2)} bar</p>
+                                                </div>
+                                            </div>
+                                            <div className="mt-4 bg-green-50 p-4 rounded-lg border-2 border-green-200">
+                                                <p className="text-sm text-gray-600 mb-1">Actual Pressure at Consumers</p>
+                                                <p className="text-2xl font-bold text-green-600">{results.actualPressureAtConsumers.toFixed(2)} bar(e)</p>
+                                            </div>
+                                        </div>
+
+                                        {/* Altitude Adjustment */}
+                                        {results.altitudeFactor !== 1.0 && (
+                                            <div className="result-card bg-yellow-50 p-6 rounded-2xl shadow-lg border-2 border-yellow-200">
+                                                <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                                                    <i className="fas fa-mountain mr-3 text-yellow-600"></i>
+                                                    การปรับแก้ความสูง (Altitude Correction)
+                                                </h3>
+                                                <p className="text-gray-700 mb-2">
+                                                    ที่ความสูง {ambient.altitude} เมตร ต้องปรับขนาดเป็น <span className="font-bold text-yellow-700">{results.altitudeFactor.toFixed(3)}x</span>
+                                                </p>
+                                                <p className="text-sm text-gray-600">
+                                                    Flow ที่ปรับแล้ว: {results.dimensionedFlow.toFixed(2)} l/s (FAD)
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                {/* Report Tab */}
+                                {activeTab === 'report' && results && (
+                                    <div className="space-y-6">
+                                        <div className="bg-white p-8 rounded-2xl shadow-lg">
+                                            <div className="text-center mb-8">
+                                                <h2 className="text-3xl font-bold text-gray-800 mb-2">
+                                                    รายงานการออกแบบระบบคอมเพรสเซอร์
+                                                </h2>
+                                                <p className="text-gray-600">Compressor System Design Report</p>
+                                                <p className="text-sm text-gray-500 mt-2">
+                                                    สร้างเมื่อ: {new Date().toLocaleDateString('th-TH', { 
+                                                        year: 'numeric', 
+                                                        month: 'long', 
+                                                        day: 'numeric',
+                                                        hour: '2-digit',
+                                                        minute: '2-digit'
+                                                    })}
+                                                </p>
+                                            </div>
+
+                                            <div className="space-y-8">
+                                                {/* Project Information */}
+                                                <section>
+                                                    <h3 className="text-xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-purple-200">
+                                                        1. ข้อมูลโครงการ (Project Information)
+                                                    </h3>
+                                                    <div className="grid grid-cols-2 gap-4 text-sm">
+                                                        <div className="bg-gray-50 p-3 rounded">
+                                                            <p className="text-gray-600">Compressor Type:</p>
+                                                            <p className="font-semibold">{systemConfig.compressorType}</p>
+                                                        </div>
+                                                        <div className="bg-gray-50 p-3 rounded">
+                                                            <p className="text-gray-600">Cooling Type:</p>
+                                                            <p className="font-semibold">{systemConfig.coolingType}</p>
+                                                        </div>
+                                                        <div className="bg-gray-50 p-3 rounded">
+                                                            <p className="text-gray-600">Safety Margin:</p>
+                                                            <p className="font-semibold">{systemConfig.safetyMargin}%</p>
+                                                        </div>
+                                                        <div className="bg-gray-50 p-3 rounded">
+                                                            <p className="text-gray-600">Altitude:</p>
+                                                            <p className="font-semibold">{ambient.altitude} m</p>
+                                                        </div>
+                                                    </div>
+                                                </section>
+
+                                                {/* Design Summary */}
+                                                <section>
+                                                    <h3 className="text-xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-purple-200">
+                                                        2. สรุปผลการออกแบบ (Design Summary)
+                                                    </h3>
+                                                    <div className="bg-gradient-to-br from-blue-50 to-purple-50 p-6 rounded-xl">
+                                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                            <div>
+                                                                <p className="text-gray-600 text-sm">Required Compressor Capacity:</p>
+                                                                <p className="text-2xl font-bold text-blue-600">{results.dimensionedFlow.toFixed(1)} l/s (FAD)</p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-gray-600 text-sm">Required Working Pressure:</p>
+                                                                <p className="text-2xl font-bold text-purple-600">{results.requiredCompressorPressure.toFixed(1)} bar(e)</p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-gray-600 text-sm">Air Receiver Volume:</p>
+                                                                <p className="text-2xl font-bold text-green-600">{results.airReceiverVolume.toFixed(0)} litres</p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-gray-600 text-sm">Estimated Power Consumption:</p>
+                                                                <p className="text-2xl font-bold text-orange-600">{results.compressorPower.toFixed(1)} kW</p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </section>
+
+                                                {/* Equipment Specifications */}
+                                                <section>
+                                                    <h3 className="text-xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-purple-200">
+                                                        3. ข้อมูลจำเพาะอุปกรณ์ (Equipment Specifications)
+                                                    </h3>
+                                                    
+                                                    <div className="space-y-4">
+                                                        <div className="bg-blue-50 p-4 rounded-lg">
+                                                            <h4 className="font-bold text-blue-800 mb-2">
+                                                                <i className="fas fa-cog mr-2"></i>Compressor Specifications
+                                                            </h4>
+                                                            <ul className="text-sm space-y-1 ml-6">
+                                                                <li>• Maximum Working Pressure: {results.requiredCompressorPressure.toFixed(1)} bar(e)</li>
+                                                                <li>• Capacity at 7 bar(e): {results.dimensionedFlow.toFixed(1)} l/s (FAD)</li>
+                                                                <li>• Estimated Power: {results.compressorPower.toFixed(1)} kW</li>
+                                                                <li>• Type: {systemConfig.compressorType}</li>
+                                                                <li>• Cooling: {systemConfig.coolingType}</li>
+                                                            </ul>
+                                                        </div>
+
+                                                        <div className="bg-cyan-50 p-4 rounded-lg">
+                                                            <h4 className="font-bold text-cyan-800 mb-2">
+                                                                <i className="fas fa-snowflake mr-2"></i>Refrigerant Dryer Specifications
+                                                            </h4>
+                                                            <ul className="text-sm space-y-1 ml-6">
+                                                                <li>• Required Capacity: {results.dryerCapacity.toFixed(1)} l/s at 7 bar(e)</li>
+                                                                <li>• Pressure Drop: 0.09 bar</li>
+                                                                <li>• Dew Point: +5°C</li>
+                                                            </ul>
+                                                        </div>
+
+                                                        <div className="bg-green-50 p-4 rounded-lg">
+                                                            <h4 className="font-bold text-green-800 mb-2">
+                                                                <i className="fas fa-tank-water mr-2"></i>Air Receiver Specifications
+                                                            </h4>
+                                                            <ul className="text-sm space-y-1 ml-6">
+                                                                <li>• Minimum Volume: {results.airReceiverVolume.toFixed(0)} litres</li>
+                                                                <li>• Recommended: Next standard size up</li>
+                                                                <li>• Working Pressure: {results.requiredCompressorPressure.toFixed(1)} bar(e)</li>
+                                                            </ul>
+                                                        </div>
+
+                                                        <div className="bg-orange-50 p-4 rounded-lg">
+                                                            <h4 className="font-bold text-orange-800 mb-2">
+                                                                <i className="fas fa-filter mr-2"></i>Filter Requirements
+                                                            </h4>
+                                                            <ul className="text-sm space-y-1 ml-6">
+                                                                <li>• Oil Filter: Flow capacity {results.dimensionedFlow.toFixed(1)} l/s, Δp = 0.14 bar (new)</li>
+                                                                <li>• Dust Filter: Flow capacity {results.dimensionedFlow.toFixed(1)} l/s, Δp = 0.20 bar (new)</li>
+                                                            </ul>
+                                                        </div>
+                                                    </div>
+                                                </section>
+
+                                                {/* Additional Requirements */}
+                                                <section>
+                                                    <h3 className="text-xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-purple-200">
+                                                        4. ข้อกำหนดเพิ่มเติม (Additional Requirements)
+                                                    </h3>
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                        <div className="bg-gray-50 p-4 rounded-lg">
+                                                            <h4 className="font-bold text-gray-800 mb-2">
+                                                                <i className="fas fa-water mr-2 text-blue-500"></i>Condensate Management
+                                                            </h4>
+                                                            <p className="text-sm">Expected Condensate: {results.condensateFlow.toFixed(2)} kg/hr</p>
+                                                            <p className="text-xs text-gray-600 mt-1">Oil separator required for oil-lubricated systems</p>
+                                                        </div>
+                                                        <div className="bg-gray-50 p-4 rounded-lg">
+                                                            <h4 className="font-bold text-gray-800 mb-2">
+                                                                <i className="fas fa-fan mr-2 text-green-500"></i>Ventilation
+                                                            </h4>
+                                                            <p className="text-sm">Required Airflow: {results.ventilationFlow.toFixed(1)} m³/s</p>
+                                                            <p className="text-xs text-gray-600 mt-1">For 10°C temperature rise in compressor room</p>
+                                                        </div>
+                                                    </div>
+                                                </section>
+
+                                                {/* Notes and Recommendations */}
+                                                <section>
+                                                    <h3 className="text-xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-purple-200">
+                                                        5. หมายเหตุและข้อแนะนำ (Notes & Recommendations)
+                                                    </h3>
+                                                    <div className="bg-yellow-50 p-4 rounded-lg border-l-4 border-yellow-500">
+                                                        <ul className="text-sm space-y-2">
+                                                            <li>• ความดันที่จุดใช้งาน (Consumer pressure) = {results.actualPressureAtConsumers.toFixed(2)} bar(e)</li>
+                                                            <li>• การตกของความดันทั้งระบบ = {results.pressureDrops.total.toFixed(2)} bar</li>
+                                                            <li>• ควรติดตั้ง reducing valve สำหรับ consumer ที่ต้องการความดันต่ำกว่า</li>
+                                                            <li>• ควรตรวจสอบและเปลี่ยน filter element เป็นประจำ</li>
+                                                            <li>• ระบบ piping ควรออกแบบให้ pressure drop ไม่เกิน 0.1 bar</li>
+                                                            <li>• ควรติดตั้ง oil separator สำหรับระบบที่ใช้ oil-lubricated compressor</li>
+                                                            {results.altitudeFactor !== 1.0 && (
+                                                                <li className="text-orange-600 font-semibold">
+                                                                    • ⚠️ ปรับแก้ขนาดเนื่องจากความสูง {ambient.altitude}m (Factor: {results.altitudeFactor.toFixed(3)})
+                                                                </li>
+                                                            )}
+                                                        </ul>
+                                                    </div>
+                                                </section>
+
+                                                {/* Calculation Reference */}
+                                                <section>
+                                                    <h3 className="text-xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-purple-200">
+                                                        6. อ้างอิง (Reference)
+                                                    </h3>
+                                                    <div className="bg-gray-50 p-4 rounded-lg text-sm text-gray-700">
+                                                        <p>Calculations based on:</p>
+                                                        <p className="font-semibold mt-2">Atlas Copco - Chapter 5: Calculations</p>
+                                                        <p className="text-xs text-gray-500 mt-2">
+                                                            All calculations follow Atlas Copco standard procedures including:
+                                                            flow conversion, pressure drop analysis, air receiver sizing,
+                                                            refrigerant dryer selection, and altitude correction factors.
+                                                        </p>
+                                                    </div>
+                                                </section>
+                                            </div>
+
+                                            {/* Print Button */}
+                                            <div className="mt-8 flex justify-center gap-4 no-print">
+                                                <button
+                                                    onClick={() => window.print()}
+                                                    className="btn-primary"
+                                                >
+                                                    <i className="fas fa-print mr-2"></i>พิมพ์รายงาน / Print Report
+                                                </button>
+                                                <button
+                                                    onClick={() => setActiveTab('input')}
+                                                    className="btn-secondary"
+                                                >
+                                                    <i className="fas fa-arrow-left mr-2"></i>กลับไปแก้ไข
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="text-center mt-8 text-white">
+                            <p className="text-sm opacity-75">
+                                <i className="fas fa-copyright mr-2"></i>
+                                2024 Compressor Design Calculator | Based on Atlas Copco Standards
+                            </p>
+                            <p className="text-xs opacity-60 mt-2">
+                                Professional Tool for Compressed Air System Design
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Render App
+        ReactDOM.render(<CompressorDesignApp />, document.getElementById('root'));
+    </script>
+</body>
+</html>
